@@ -4,13 +4,33 @@
   "prompt": "中世纪城堡",
   "glb": "models/castle.glb",
   "script": "models/castle.forma",
-  "preview": "models/castle.png"
+  "preview": "models/castle.png",
+  "start": [
+   0,
+   -22,
+   1.7
+  ],
+  "look": [
+   0,
+   0,
+   3
+  ]
  },
  {
   "name": "Minecraft 房子(含家具)",
   "prompt": "minecraft的房子,里面有各种家具,尽可能复杂",
   "glb": "models/minecraft_house.glb",
   "script": "models/minecraft_house.forma",
-  "preview": "models/minecraft_house.png"
+  "preview": "models/minecraft_house.png",
+  "start": [
+   0,
+   -8,
+   1.7
+  ],
+  "look": [
+   0,
+   0,
+   1.7
+  ]
  }
 ]

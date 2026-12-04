@@ -1,13 +1,184 @@
-<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Forma 模型展示</title>
-<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
-<style>body{margin:0;font-family:sans-serif;background:#12151a;color:#eee;display:flex;height:100vh}
-#list{width:260px;overflow:auto;padding:12px;background:#1b1f27}#list button{display:block;width:100%;margin:6px 0;padding:10px;background:#2a303c;color:#eee;border:0;border-radius:6px;cursor:pointer;text-align:left}
-#list button.on{background:#3d6fd1}main{flex:1;display:flex;flex-direction:column}model-viewer{flex:1;width:100%;--poster-color:transparent}
-#info{padding:10px 16px;background:#1b1f27;font-size:14px}a{color:#7ab8ff}</style></head><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+html,body{margin:0;height:100%;font-family:sans-serif;background:#12151a;color:#eee;overflow:hidden}
+body{display:flex}
+#list{width:230px;overflow:auto;padding:12px;background:#1b1f27;box-sizing:border-box;flex:none}
+#list h3{margin:4px 0 8px}
+#list button{display:block;width:100%;margin:6px 0;padding:10px;background:#2a303c;color:#eee;border:0;border-radius:6px;cursor:pointer;text-align:left}
+#list button.on{background:#3d6fd1}
+main{flex:1;position:relative;min-width:0}
+canvas{display:block;width:100%;height:100%}
+#bar{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
+#bar button{padding:8px 12px;background:#000a;color:#fff;border:1px solid #fff4;border-radius:6px;cursor:pointer}
+#bar button.on{background:#3d6fd1}
+#hint{position:absolute;left:10px;bottom:44px;padding:8px 12px;background:#000a;border-radius:6px;font-size:13px;line-height:1.6;pointer-events:none}
+#info{position:absolute;left:0;right:0;bottom:0;padding:8px 14px;background:#1b1f27cc;font-size:13px}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff8;display:none;pointer-events:none}
+a{color:#7ab8ff}
+</style></head><body>
 <div id="list"><h3>模型列表</h3></div>
-<main><model-viewer id="mv" camera-controls auto-rotate shadow-intensity="1" exposure="1.1"></model-viewer><div id="info"></div></main>
-<script>
-fetch("models/index.json").then(r=>r.json()).then(ms=>{const l=document.getElementById("list"),mv=document.getElementById("mv"),info=document.getElementById("info");
-ms.forEach((m,i)=>{const b=document.createElement("button");b.textContent=m.name;b.onclick=()=>{mv.src=m.glb;info.innerHTML="提示词: "+m.prompt+" · <a href=\""+m.glb+"\">下载 glb</a> · <a href=\""+m.script+"\">Forma 脚本</a>";[...l.querySelectorAll("button")].forEach(x=>x.classList.remove("on"));b.classList.add("on")};l.appendChild(b);if(i==ms.length-1)b.click()})});
+<main>
+  <canvas id="c"></canvas><div id="cross"></div>
+  <div id="bar">
+    <button id="bOrbit" class="on">环绕视角</button>
+    <button id="bFly">第一人称漫游</button>
+    <button id="bReset">重置位置</button>
+  </div>
+  <div id="hint"></div>
+  <div id="info"></div>
+</main>
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9ec9ee);
+scene.fog = new THREE.Fog(0x9ec9ee, 80, 400);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556644, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(30, 50, 20); scene.add(sun);
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+const cam = new THREE.PerspectiveCamera(70, 1, 0.05, 1000);
+const orbit = new OrbitControls(cam, canvas);
+orbit.enableDamping = true;
+
+let mode = "orbit", model = null, cur = null;
+let yaw = 0, pitch = 0, speed = 4;
+const keys = {};
+const hint = document.getElementById("hint"), cross = document.getElementById("cross");
+const bOrbit = document.getElementById("bOrbit"), bFly = document.getElementById("bFly");
+
+function resize(){
+  const m = canvas.parentElement;
+  renderer.setSize(m.clientWidth, m.clientHeight, false);
+  cam.aspect = m.clientWidth / m.clientHeight; cam.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+// forma coords (Z-up, -Y front) -> three (Y-up)
+const f2t = p => new THREE.Vector3(p[0], p[2], -p[1]);
+
+function setCamFromYawPitch(){
+  cam.rotation.order = "YXZ"; cam.rotation.set(pitch, yaw, 0);
+}
+function lookAtYawPitch(from, to){
+  const d = to.clone().sub(from).normalize();
+  yaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(d.y);
+}
+
+function resetView(){
+  if(!model) return;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const R = Math.max(size.x, size.z);
+  if(mode === "orbit"){
+    cam.position.set(ctr.x + R*0.7, ctr.y + size.y*0.8 + R*0.25, ctr.z + R*0.9);
+    orbit.target.copy(ctr); orbit.update();
+  } else {
+    let start = cur && cur.start ? f2t(cur.start) : new THREE.Vector3(ctr.x, 1.7, box.max.z + 3);
+    let look = cur && cur.look ? f2t(cur.look) : new THREE.Vector3(ctr.x, Math.min(ctr.y, 3), ctr.z);
+    cam.position.copy(start);
+    lookAtYawPitch(start, look); setCamFromYawPitch();
+  }
+}
+
+function setMode(m){
+  mode = m;
+  bOrbit.classList.toggle("on", m==="orbit"); bFly.classList.toggle("on", m==="fly");
+  orbit.enabled = m==="orbit";
+  cross.style.display = m==="fly" ? "block" : "none";
+  hint.innerHTML = m==="fly"
+    ? "<b>第一人称</b>:点击画面锁定鼠标 · 鼠标转头<br>W/A/S/D 或 方向键 前后左右 · 空格 上升 · Shift 下降<br>滚轮调节速度 · Esc 退出鼠标锁定 · 触屏:单指拖动转头"
+    : "<b>环绕</b>:左键旋转 · 右键平移 · 滚轮缩放";
+  if(m==="fly"){
+    // keep current camera position when switching, orient to look at model center
+    resetView();
+    cam.near = 0.05; cam.updateProjectionMatrix();
+  } else {
+    if(document.pointerLockElement) document.exitPointerLock();
+    resetView();
+  }
+}
+bOrbit.onclick = () => setMode("orbit");
+bFly.onclick = () => setMode("fly");
+document.getElementById("bReset").onclick = resetView;
+
+canvas.addEventListener("click", () => { if(mode==="fly" && !document.pointerLockElement) canvas.requestPointerLock?.(); });
+addEventListener("mousemove", e => {
+  if(mode!=="fly") return;
+  if(document.pointerLockElement === canvas){
+    yaw -= e.movementX * 0.0022; pitch -= e.movementY * 0.0022;
+    pitch = Math.max(-1.55, Math.min(1.55, pitch)); setCamFromYawPitch();
+  }
+});
+// touch look
+let lastT = null;
+canvas.addEventListener("touchstart", e => { lastT = e.touches[0]; }, {passive:true});
+canvas.addEventListener("touchmove", e => {
+  if(mode!=="fly" || !lastT) return;
+  const t = e.touches[0];
+  yaw -= (t.clientX - lastT.clientX) * 0.005; pitch -= (t.clientY - lastT.clientY) * 0.005;
+  pitch = Math.max(-1.55, Math.min(1.55, pitch)); setCamFromYawPitch(); lastT = t;
+}, {passive:true});
+addEventListener("wheel", e => {
+  if(mode!=="fly") return;
+  speed = Math.max(0.5, Math.min(40, speed * (e.deltaY < 0 ? 1.15 : 1/1.15)));
+}, {passive:true});
+addEventListener("keydown", e => { keys[e.code] = true; if(mode==="fly" && ["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault(); });
+addEventListener("keyup", e => { keys[e.code] = false; });
+addEventListener("blur", () => { for(const k in keys) keys[k] = false; });
+
+const clock = new THREE.Clock();
+const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if(mode==="fly"){
+    const s = speed * (keys.ControlLeft ? 2.5 : 1) * dt;
+    fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    // forward follows view direction horizontally; space/shift for vertical
+    if(keys.KeyW||keys.ArrowUp) cam.position.addScaledVector(fwd, s);
+    if(keys.KeyS||keys.ArrowDown) cam.position.addScaledVector(fwd, -s);
+    if(keys.KeyD||keys.ArrowRight) cam.position.addScaledVector(right, s);
+    if(keys.KeyA||keys.ArrowLeft) cam.position.addScaledVector(right, -s);
+    if(keys.Space||keys.KeyE) cam.position.y += s;
+    if(keys.ShiftLeft||keys.ShiftRight||keys.KeyQ) cam.position.y -= s;
+  } else orbit.update();
+  renderer.render(scene, cam);
+}
+loop();
+
+const loader = new GLTFLoader();
+const info = document.getElementById("info");
+function load(m, btn){
+  cur = m;
+  info.textContent = "加载中…";
+  loader.load(m.glb, g => {
+    if(model) scene.remove(model);
+    model = g.scene; scene.add(model);
+    model.traverse(o => { if(o.isMesh){ const mats = [].concat(o.material); mats.forEach(mm => { mm.transparent = mm.transparent || mm.opacity < 1; }); } });
+    info.innerHTML = "提示词: " + m.prompt + " · <a href=\"" + m.glb + "\">下载 glb</a> · <a href=\"" + m.script + "\">Forma 脚本</a>";
+    document.querySelectorAll("#list button").forEach(x => x.classList.remove("on")); btn.classList.add("on");
+    resetView();
+  }, undefined, err => { info.textContent = "加载失败: " + err; });
+}
+fetch("models/index.json").then(r => r.json()).then(ms => {
+  const l = document.getElementById("list");
+  ms.forEach((m, i) => {
+    const b = document.createElement("button"); b.textContent = m.name; b.onclick = () => load(m, b);
+    l.appendChild(b); if(i === ms.length - 1) b.click();
+  });
+});
+setMode("orbit");
 </script></body></html>
