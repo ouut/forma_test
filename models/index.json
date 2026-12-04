@@ -1,1 +1,16 @@
-[{"name":"中世纪城堡 Medieval Castle","prompt":"中世纪城堡","glb":"models/castle.glb","script":"models/castle.forma","preview":"models/castle.png"}]
+[
+ {
+  "name": "中世纪城堡 Medieval Castle",
+  "prompt": "中世纪城堡",
+  "glb": "models/castle.glb",
+  "script": "models/castle.forma",
+  "preview": "models/castle.png"
+ },
+ {
+  "name": "Minecraft 房子(含家具)",
+  "prompt": "minecraft的房子,里面有各种家具,尽可能复杂",
+  "glb": "models/minecraft_house.glb",
+  "script": "models/minecraft_house.forma",
+  "preview": "models/minecraft_house.png"
+ }
+]
