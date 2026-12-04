@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forma 模型展示</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<style>body{margin:0;font-family:sans-serif;background:#12151a;color:#eee;display:flex;height:100vh}
+#list{width:260px;overflow:auto;padding:12px;background:#1b1f27}#list button{display:block;width:100%;margin:6px 0;padding:10px;background:#2a303c;color:#eee;border:0;border-radius:6px;cursor:pointer;text-align:left}
+#list button.on{background:#3d6fd1}main{flex:1;display:flex;flex-direction:column}model-viewer{flex:1;width:100%;--poster-color:transparent}
+#info{padding:10px 16px;background:#1b1f27;font-size:14px}a{color:#7ab8ff}</style></head><body>
+<div id="list"><h3>模型列表</h3></div>
+<main><model-viewer id="mv" camera-controls auto-rotate shadow-intensity="1" exposure="1.1"></model-viewer><div id="info"></div></main>
+<script>
+fetch("models/index.json").then(r=>r.json()).then(ms=>{const l=document.getElementById("list"),mv=document.getElementById("mv"),info=document.getElementById("info");
+ms.forEach((m,i)=>{const b=document.createElement("button");b.textContent=m.name;b.onclick=()=>{mv.src=m.glb;info.innerHTML="提示词: "+m.prompt+" · <a href=\""+m.glb+"\">下载 glb</a> · <a href=\""+m.script+"\">Forma 脚本</a>";[...l.querySelectorAll("button")].forEach(x=>x.classList.remove("on"));b.classList.add("on")};l.appendChild(b);if(i==ms.length-1)b.click()})});
+</script></body></html>

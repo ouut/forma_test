@@ -1,0 +1,23 @@
+
+ground = box(46, 46, 0.4) | move(0,0,-0.2) | mat("grass", color=(0.3,0.55,0.25), roughness=0.9)
+moat = box(46, 46, 0.1) | move(0,0,-0.45) | mat("dirt", color=(0.35,0.28,0.2), roughness=1)
+
+# wall segment with battlements (length 20, thick 1.2, high 5)
+_merl = [(-9.5 + i*1.9, 0, 5.4) for i in range(11)]
+wall = box(20, 1.2, 5) | move(0,0,2.5) | add(box(0.9, 1.2, 0.8), at=_merl) | move(0,10,0) | mat("stone", color=(0.62,0.6,0.56), roughness=0.9)
+
+# gate wall: arched opening + portcullis slot
+gatewall = box(20, 1.2, 5) | move(0,0,2.5) | add(box(0.9, 1.2, 0.8), at=[(-9.5 + i*1.9, 0, 5.4) for i in range(11)]) | cut(box(3.2, 3, 3.2), at=(0,0,1.6)) | cut(cyl(1.6, 3, axis=y), at=(0,0,3.2)) | move(0,-10,0) | mat("stone", color=(0.62,0.6,0.56), roughness=0.9)
+
+# round tower with crenellation ring and conical roof
+tower = cyl(2.2, 8, segs=24) | move(0,0,4) | add(pipe(2.5, 1.9, 0.9, ), at=(0,0,8.4)) | move(10,10,0) | mat("stone", color=(0.55,0.53,0.5), roughness=0.9)
+roof = cone(2.7, 0.05, 3.5) | move(10,10,10.7) | mat("roof", color=(0.7,0.2,0.15), roughness=0.6)
+
+# central keep
+keep = box(7, 7, 11) | move(0,2,5.5) | add(box(1.2,1.2,1.2), at=[(-3,-1.5,11.6),(3,-1.5,11.6),(-3,5.5,11.6),(3,5.5,11.6),(0,-1.5,11.6),(0,5.5,11.6),(-3,2,11.6),(3,2,11.6)]) | cut(box(1.2, 1, 2.2), at=[(0,-1.5,6),(-2,-1.5,8),(2,-1.5,8)]) | mat("keep", color=(0.58,0.56,0.52), roughness=0.9)
+keeproof = cone(2.6, 0.05, 3) | move(0,2,13.1) | mat("roof", color=(0.7,0.2,0.15), roughness=0.6)
+
+# placements (protos already sit at NE tower / N wall / S gate)
+inst(wall, at=[(0,0,0),(0,0,0)], rot=[(0,0,90),(0,0,-90)], group="walls", name="wallSide")
+inst(tower, at=[(-20,0,0),(0,-20,0),(-20,-20,0)], group="towers", name="tower")
+inst(roof, at=[(-20,0,0),(0,-20,0),(-20,-20,0)], group="towers", name="roof")
