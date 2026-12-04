@@ -37,7 +37,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 
 const canvas = document.getElementById("c");
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, logarithmicDepthBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -49,7 +49,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(30, 50, 20); scene.add(sun);
 scene.add(new THREE.AmbientLight(0xffffff, 0.35));
 
-const cam = new THREE.PerspectiveCamera(70, 1, 0.05, 1000);
+const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
 const orbit = new OrbitControls(cam, canvas);
 orbit.enableDamping = true;
 
@@ -104,7 +104,7 @@ function setMode(m){
   if(m==="fly"){
     // keep current camera position when switching, orient to look at model center
     resetView();
-    cam.near = 0.05; cam.updateProjectionMatrix();
+    cam.near = 0.1; cam.updateProjectionMatrix();
   } else {
     if(document.pointerLockElement) document.exitPointerLock();
     resetView();

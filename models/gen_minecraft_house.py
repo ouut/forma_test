@@ -52,11 +52,12 @@ for i in range(4):
 wins_front = [(-3, -3.5), (3, -3.5)]
 cuts = "cut(box(1,1.6,2),at=(0,-3.5,1.3)) | cut(box(2,1.6,1.2),at=[(-3,-3.5,2.5),(3,-3.5,2.5),(0,3.5,2.5)]) | cut(box(1.6,2,1.2),at=[(-4.5,0,2.5),(4.5,0,2.5)])"
 part("walls", f"box(10,8,4) | move(0,0,{f(F+2)}) | cut(box(8,6,4.2),at=(0,0,{f(F+2)})) | {cuts}", WOOD, "house")
-part("walls_base", f"box(10.1,8.1,1) | move(0,0,{f(F+0.5)}) | cut(box(7.9,5.9,2),at=(0,0,{f(F+0.5)})) | {cuts}", COBBLE, "house")
+cuts_base = cuts.replace("cut(box(1,1.6,2),at=(0,-3.5,1.3))", "cut(box(1.1,1.8,2),at=(0,-3.5,1.3))")
+part("walls_base", f"box(10.1,8.1,1) | move(0,0,{f(F+0.5)}) | cut(box(7.9,5.9,2),at=(0,0,{f(F+0.5)})) | {cuts_base}", COBBLE, "house")
 for i, (x, y) in enumerate([(-4.5, -3.5), (4.5, -3.5), (-4.5, 3.5), (4.5, 3.5)]):
-    blk(f"corner_log{i}", 1.1, 1.1, 4.1, x, y, F + 2.05, LOG, "house/frame")
+    blk(f"corner_log{i}", 1.2, 1.2, 4.1, x, y, F + 2.05, LOG, "house/frame")
 part("top_plate", f"box(10.3,8.3,0.25) | move(0,0,{f(ZT-0.125)}) | cut(box(7.9,5.9,1),at=(0,0,{f(ZT)}))", DARK, "house/frame")
-part("mid_band", f"box(10.15,8.15,0.2) | move(0,0,{f(F+1.15)}) | cut(box(7.9,5.9,1),at=(0,0,{f(F+1.15)})) | cut(box(1,1.6,2),at=(0,-3.5,1.3))", DARK, "house/frame")
+part("mid_band", f"box(10.15,8.15,0.2) | move(0,0,{f(F+1.15)}) | cut(box(7.9,5.9,1),at=(0,0,{f(F+1.15)})) | cut(box(1.1,1.8,2),at=(0,-3.5,1.3))", DARK, "house/frame")
 
 # roof: stepped "stair" layers
 roof = f"box(11,9.6,1) | move(0,0,{f(ZT+0.5)})"
@@ -70,16 +71,16 @@ for s, yy in (("front", -4.82), ("back", 4.82)):
     glass(f"gable_window_{s}", 1.0, 0.1, 1.0, 0, yy + (-0.06 if yy < 0 else 0.06), ZT + 1.5, "house/roof")
 
 # chimney
-blk("chimney", 1, 1, 7, 4.5, 2, F + 3.5, COBBLE, "house/chimney")
-blk("chimney_cap", 1.3, 1.3, 0.25, 4.5, 2, F + 7.1, (0.35, 0.35, 0.37), "house/chimney")
-glow("chimney_ember", 0.5, 0.5, 0.05, 4.5, 2, F + 7.25, (1.0, 0.45, 0.1), "house/chimney")
+blk("chimney", 1, 1, 7.3, 5.25, 2, 3.65, COBBLE, "house/chimney")
+blk("chimney_cap", 1.3, 1.3, 0.25, 5.25, 2, F + 7.1, (0.35, 0.35, 0.37), "house/chimney")
+glow("chimney_ember", 0.5, 0.5, 0.05, 5.25, 2, F + 7.25, (1.0, 0.45, 0.1), "house/chimney")
 
 # windows: glass, frames, sills, flower pots
 win_list = [("f0", -3, -3.5, "x"), ("f1", 3, -3.5, "x"), ("b", 0, 3.5, "x"), ("w", -4.5, 0, "y"), ("e", 4.5, 0, "y")]
 for n, x, y, ax in win_list:
     if ax == "x":
         glass(f"glass_{n}", 2, 0.08, 1.2, x, y, 2.5)
-        part(f"frame_{n}", f"box(2.3,0.2,1.5) | move({f(x)},{f(y)},2.5) | cut(box(2,0.5,1.2),at=({f(x)},{f(y)},2.5))", None, "windows")
+        part(f"frame_{n}", f"box(2.3,0.2,1.5) | move({f(x)},{f(y)},2.5) | cut(box(1.94,0.5,1.14),at=({f(x)},{f(y)},2.5))", None, "windows")
         L[-1] += f" | color({DARK[0]},{DARK[1]},{DARK[2]})"
         blk(f"mullion_v_{n}", 0.08, 0.14, 1.2, x, y, 2.5, DARK, "windows")
         blk(f"mullion_h_{n}", 2, 0.14, 0.08, x, y, 2.5, DARK, "windows")
@@ -87,7 +88,7 @@ for n, x, y, ax in win_list:
         blk(f"sill_{n}", 2.4, 0.35, 0.12, x, y + sgn * 0.75, 1.85, STONE, "windows")
     else:
         glass(f"glass_{n}", 0.08, 2, 1.2, x, y, 2.5)
-        part(f"frame_{n}", f"box(0.2,2.3,1.5) | move({f(x)},{f(y)},2.5) | cut(box(0.5,2,1.2),at=({f(x)},{f(y)},2.5))", None, "windows")
+        part(f"frame_{n}", f"box(0.2,2.3,1.5) | move({f(x)},{f(y)},2.5) | cut(box(0.5,1.94,1.14),at=({f(x)},{f(y)},2.5))", None, "windows")
         L[-1] += f" | color({DARK[0]},{DARK[1]},{DARK[2]})"
         blk(f"mullion_v_{n}", 0.14, 0.08, 1.2, x, y, 2.5, DARK, "windows")
         blk(f"mullion_h_{n}", 0.14, 2, 0.08, x, y, 2.5, DARK, "windows")
@@ -99,7 +100,7 @@ blk("door_leaf", 0.12, 1, 2, -0.5, -2.55, F + 1.0, (0.45, 0.3, 0.15), "house/doo
 blk("door_knob", 0.08, 0.08, 0.08, -0.5, -2.1, F + 1.0, (0.85, 0.7, 0.2), "house/door")
 blk("door_lintel", 1.4, 1.4, 0.25, 0, -3.5, F + 2.12, DARK, "house/door")
 blk("step0", 2.2, 1.0, 0.15, 0, -4.6, 0.075, STONE, "house/door")
-blk("step1", 1.6, 0.6, 0.3, 0, -4.45, 0.15, (0.45, 0.45, 0.47), "house/door")
+blk("step1", 1.6, 0.6, 0.25, 0, -4.45, 0.125, (0.45, 0.45, 0.47), "house/door")
 blk("doormat", 1.0, 0.7, 0.03, 0.3, -2.45, FL + 0.015, (0.2, 0.45, 0.2), "interior")
 
 # ---------------- interior: carpet / table / chairs ----------------
@@ -177,9 +178,9 @@ blk("painting_frame", 1.5, 0.06, 1.0, 1.25, 2.97, FL + 2.9, DARK, "interior/deco
 blk("painting_sky", 1.3, 0.04, 0.8, 1.25, 2.94, FL + 2.9, (0.5, 0.75, 0.95), "interior/decor")
 blk("painting_hill", 1.3, 0.04, 0.3, 1.25, 2.93, FL + 2.65, (0.3, 0.6, 0.25), "interior/decor")
 glow("painting_sun", 0.25, 0.04, 0.25, 1.65, 2.92, FL + 3.1, (1.0, 0.9, 0.3), "interior/decor")
-blk("painting2_frame", 1.0, 0.06, 1.0, -3, -2.97, FL + 2.6, DARK, "interior/decor")
-blk("painting2_bg", 0.8, 0.04, 0.8, -3, -2.94, FL + 2.6, (0.85, 0.8, 0.6), "interior/decor")
-blk("painting2_dot", 0.35, 0.03, 0.35, -3, -2.92, FL + 2.6, (0.7, 0.15, 0.2), "interior/decor")
+blk("painting2_frame", 1.0, 0.06, 1.0, -1.3, -2.97, FL + 2.6, DARK, "interior/decor")
+blk("painting2_bg", 0.8, 0.04, 0.8, -1.3, -2.94, FL + 2.6, (0.85, 0.8, 0.6), "interior/decor")
+blk("painting2_dot", 0.35, 0.03, 0.35, -1.3, -2.92, FL + 2.6, (0.7, 0.15, 0.2), "interior/decor")
 
 # ---------------- kitchen (E wall) ----------------
 blk("counter", 1, 3, 0.9, 3.5, 0, FL + 0.45, (0.55, 0.55, 0.57), "interior/kitchen")
@@ -207,12 +208,11 @@ blk("jar1", 0.2, 0.2, 0.3, 3.8, -2.4, FL + 2.2, (0.3, 0.6, 0.3), "interior/craft
 blk("jar2", 0.2, 0.2, 0.3, 3.8, -2.0, FL + 2.2, (0.9, 0.8, 0.2), "interior/crafting")
 
 # flower pots on sills (inside)
-for i, x in enumerate([-3.5, -2.5, 2.5, 3.5]):
-    if x in (-3.5, 2.5):
-        continue
-    blk(f"pot{i}", 0.3, 0.3, 0.25, x, -2.78, 2.02, (0.65, 0.3, 0.15), "interior/decor")
-    blk(f"pot{i}_stem", 0.05, 0.05, 0.3, x, -2.78, 2.3, (0.2, 0.6, 0.2), "interior/decor")
-    blk(f"pot{i}_bloom", 0.2, 0.2, 0.18, x, -2.78, 2.5, [(0.9, 0.2, 0.3), (0.95, 0.85, 0.2)][i % 2], "interior/decor")
+for i, x in enumerate([-3, 3]):
+    blk(f"ledge{i}", 2, 0.25, 0.08, x, -2.875, 1.91, WOOD, "interior/decor")
+    blk(f"pot{i}", 0.3, 0.3, 0.25, x, -2.78, 2.075, (0.65, 0.3, 0.15), "interior/decor")
+    blk(f"pot{i}_stem", 0.05, 0.05, 0.3, x, -2.78, 2.35, (0.2, 0.6, 0.2), "interior/decor")
+    blk(f"pot{i}_bloom", 0.2, 0.2, 0.18, x, -2.78, 2.55, [(0.9, 0.2, 0.3), (0.95, 0.85, 0.2)][i % 2], "interior/decor")
 
 # ---------------- lighting ----------------
 blk("beam_a", 8, 0.25, 0.25, 0, -1.5, ZT - 0.125, DARK, "interior/ceiling")
@@ -220,10 +220,10 @@ blk("beam_b", 8, 0.25, 0.25, 0, 1.5, ZT - 0.125, DARK, "interior/ceiling")
 blk("beam_c", 0.25, 6, 0.25, -2, 0, ZT - 0.125, DARK, "interior/ceiling")
 blk("beam_d", 0.25, 6, 0.25, 2, 0, ZT - 0.125, DARK, "interior/ceiling")
 for i, (x, y) in enumerate([(0, -0.5), (-2.5, 1.5)]):
-    blk(f"lamp{i}_chain", 0.06, 0.06, 0.75, x, y, ZT - 0.5, (0.2, 0.2, 0.22), "interior/lights")
+    blk(f"lamp{i}_chain", 0.06, 0.06, 0.95, x, y, ZT - 0.475, (0.2, 0.2, 0.22), "interior/lights")
     glow(f"lamp{i}_bulb", 0.5, 0.5, 0.5, x, y, ZT - 1.15, (1.0, 0.85, 0.4), "interior/lights")
 tpos = [(-3.88, -1.0, 1), (-3.88, 0.0, 1), (3.88, 0.0, -1), (0.0, -2.88, 0)]
-for i, (x, y, s) in enumerate([(-3.9, -0.9, 0), (3.9, -0.9, 0), (0.9, 2.88, 1), (-3.9, 0.7, 0)]):
+for i, (x, y, s) in enumerate([(-3.9, -0.9, 0), (3.9, -0.9, 0), (3.3, 2.88, 1), (-3.9, 0.7, 0)]):
     blk(f"torch{i}_stick", 0.12, 0.12, 0.55, x, y, 2.4, (0.45, 0.3, 0.15), "interior/lights")
     glow(f"torch{i}_flame", 0.2, 0.2, 0.2, x, y, 2.78, (1.0, 0.55, 0.1), "interior/lights")
 for i, x in enumerate([-1.1, 1.1]):
@@ -275,12 +275,12 @@ tree(1, 9, 7, 6)
 tree(2, 10, -9, 4.5)
 tree(3, -11, -11, 5)
 # apple on a tree
-blk("apple0", 0.2, 0.2, 0.2, 7.6, 7, 5.0, (0.8, 0.1, 0.1), "exterior/tree1")
-blk("apple1", 0.2, 0.2, 0.2, 10.4, 5.6, 4.7, (0.8, 0.1, 0.1), "exterior/tree1")
+blk("apple0", 0.2, 0.2, 0.2, 6.4, 7, 5.0, (0.8, 0.1, 0.1), "exterior/tree1")
+blk("apple1", 0.2, 0.2, 0.2, 10.4, 4.4, 4.7, (0.8, 0.1, 0.1), "exterior/tree1")
 
 # pond with rim
 part("pond_rim", "box(5,4,0.2) | move(8,-4,0.1) | cut(box(4,3,0.5),at=(8,-4,0.1))", COBBLE, "exterior/pond")
-part("pond_water", "box(4,3,0.12) | move(8,-4,0.05)", None, "exterior/pond",
+part("pond_water", "box(4.04,3.04,0.12) | move(8,-4,0.05)", None, "exterior/pond",
      mat='mat("pond_water",color=(0.15,0.4,0.85),alpha=0.65,roughness=0.05)')
 blk("lilypad0", 0.5, 0.5, 0.02, 7.5, -3.6, 0.12, (0.2, 0.6, 0.25), "exterior/pond")
 blk("lilypad1", 0.4, 0.4, 0.02, 8.6, -4.4, 0.12, (0.2, 0.6, 0.25), "exterior/pond")
@@ -291,10 +291,7 @@ blk("sign_board", 0.9, 0.08, 0.5, 2.4, -8.0, 1.2, WOOD, "exterior/props")
 blk("mailbox_post", 0.12, 0.12, 1.0, -2.4, -8.0, 0.5, LOG, "exterior/props")
 blk("mailbox", 0.4, 0.55, 0.3, -2.4, -8.0, 1.15, (0.7, 0.15, 0.15), "exterior/props")
 # firewood stack by the wall
-for i in range(3):
-    blk(f"firewood{i}", 1.6, 0.35, 0.35, -5.8, 1.5 + (0 if i < 2 else 0.17), 0.18 + (0.35 if i == 2 else 0), LOG, "exterior/props")
-L[-3] = L[-3].replace("1.5", "1.2", 1) if False else L[-3]
-blk("firewood_a", 0.35, 1.6, 0.35, -5.6, 0.0, 0.175, LOG, "exterior/props")
-blk("firewood_b", 0.35, 1.6, 0.35, -5.6, 0.0, 0.525, (0.5, 0.35, 0.18), "exterior/props")
+blk("firewood_a", 0.35, 1.6, 0.35, -6.1, 0.0, 0.175, LOG, "exterior/props")
+blk("firewood_b", 0.35, 1.6, 0.35, -6.1, 0.0, 0.525, (0.5, 0.35, 0.18), "exterior/props")
 
 print("\n".join(L))
